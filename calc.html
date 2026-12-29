@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:840px;padding:clamp(15px,4vw,46px);background:#edf3f3;color:#132e38;font:17px/1.55 Arial,sans-serif}
+h1,h2{line-height:1.15;letter-spacing:-.025em}
+h1{font-size:clamp(30px,5vw,46px)}
+a{color:#006c63}
+footer,.by{font:14px/1.6 Arial,sans-serif;padding:20px 0}
+section,fieldset,article{background:white;border:1px solid #ccdcde;border-radius:16px;padding:20px;margin:18px 0}
+input,button,textarea,select,.btn{font:inherit;color:inherit;max-width:100%;min-width:0;border:1px solid #92aaae;border-radius:9px;padding:10px;margin:4px 0}
+button,.btn{background:#00675d;color:white;border:none;cursor:pointer;padding:11px 18px;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#134353}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #c77715;outline-offset:3px}
+img,video,iframe{max-width:100%}figure{margin:0}p,li{overflow-wrap:anywhere}
+label{display:block}legend{font-weight:bold}output{display:block;font-size:1.4rem}
+body{max-width:510px}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#display{text-align:right;font-size:38px;overflow:auto}
+
+#keys button{font-size:22px;margin:0;padding:12px 0}
+.digit,#dot{background:#e1eded;color:#132e38}
+.op{background:#374373}
+#equals{background:#a53316}
+[data-value="0"]{grid-column:span 2}
+#keys button:hover{background:#193331;color:white}
+</style>
+</head>
+<body>
+<a href="index.html">← Портфолио</a>
+<h1>Калькулятор</h1><section><div id="display" aria-live="polite">0</div><div id="keys"><button id="clear">C</button>
+<button id="back">⌫</button>
+<button class="op" data-op="%">%</button>
+<button class="op" data-op="/">÷</button>
+<button class="digit" data-value="7">7</button>
+<button class="digit" data-value="8">8</button>
+<button class="digit" data-value="9">9</button>
+<button class="op" data-op="*">×</button>
+<button class="digit" data-value="4">4</button>
+<button class="digit" data-value="5">5</button>
+<button class="digit" data-value="6">6</button>
+<button class="op" data-op="-">−</button>
+<button class="digit" data-value="1">1</button>
+<button class="digit" data-value="2">2</button>
+<button class="digit" data-value="3">3</button>
+<button class="op" data-op="+">+</button>
+<button class="digit" data-value="0">0</button>
+<button id="dot">.</button>
+<button id="equals">=</button>
+</div></section><h2>Последние операции</h2><ol id="log"></ol><p id="stats"></p><button id="wipe">Очистить историю</button>
+<script>
+const $=id=>document.getElementById(id);
+let current="0",previous=null,operator=null,fresh=false;
+const history=[];
+const round=x=>Number(x.toFixed(8));
+function updateDisplay(){$('display').textContent=current}
+function clearAll(){current="0";operator=previous=null;fresh=false;updateDisplay()}
+function inputDigit(d){
+ if(fresh)clearAll();
+ current=current==="0"?d:current+d;
+ updateDisplay();
+}
+function inputDot(){if(fresh)clearAll();if(!current.includes("."))current+=".";updateDisplay()}
+function chooseOperator(op){
+ if(current==="Ошибка")return;
+ previous=Number(current);operator=op;current="0";fresh=false;updateDisplay();
+}
+function calculate(a,b,op){
+ switch(op){
+ case '+':return a+b;
+ case '-':return a-b;
+ case '*':return a*b;
+ case '/':return b===0?'Ошибка':a/b;
+ case '%':return b===0?'Ошибка':a%b;
+ }
+}
+function equals(){
+ if(operator===null)return;
+ const a=previous,b=Number(current),op=operator,x=calculate(a,b,op);
+ const result=Number.isFinite(x)?round(x):'Ошибка';
+ history.push({a,b,op,result});
+ current=String(result);operator=previous=null;fresh=true;
+ updateDisplay();render();console.table(history);
+}
+function backspace(){
+ if(fresh)return clearAll();
+ current=current.slice(0,-1)||"0";updateDisplay();
+}
+function render(){
+ $('log').replaceChildren();
+ history.slice(-5).forEach(({a,b,op,result})=>{
+  const li=document.createElement('li');
+  li.textContent=[a,op,b,'=',result].join(' ');$('log').append(li);
+ });
+ const sum=history.reduce((s,h)=>s+(Number(h.result)||0),0);
+ $('stats').textContent='Операций: '+history.length+' · Сумма: '+round(sum)+' · Сложений: '+history.filter(h=>h.op==='+').length;
+}
+document.querySelectorAll('.digit').forEach(k=>k.onclick=e=>inputDigit(e.target.dataset.value));
+document.querySelectorAll('.op').forEach(k=>k.onclick=e=>chooseOperator(e.target.dataset.op));
+$('dot').onclick=inputDot;$('clear').onclick=clearAll;$('equals').onclick=equals;$('back').onclick=backspace;
+$('wipe').onclick=()=>{history.length=0;render()};
+document.onkeydown=e=>{
+ const k=e.key;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(/^[0-9]$/.test(k))inputDigit(k);
+ else if('+-*/%'.includes(k))chooseOperator(k);
+ else if(['.',','].includes(k))inputDot();
+ else if(['Enter','='].includes(k))equals();
+ else if(k==='Backspace')backspace();
+ else if(k==='Escape')clearAll();
+ else return;
+ e.preventDefault();
+};
+render();
+</script>
+<div class="by">Практика №10 · Акимов Александр · ТИБД24Р · 3 курс</div>
+</body>
+</html>

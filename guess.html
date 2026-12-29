@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Угадай число</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:840px;padding:clamp(15px,4vw,46px);background:#edf3f3;color:#132e38;font:17px/1.55 Arial,sans-serif}
+h1,h2{line-height:1.15;letter-spacing:-.025em}
+h1{font-size:clamp(30px,5vw,46px)}
+a{color:#006c63}
+footer,.by{font:14px/1.6 Arial,sans-serif;padding:20px 0}
+section,fieldset,article{background:white;border:1px solid #ccdcde;border-radius:16px;padding:20px;margin:18px 0}
+input,button,textarea,select,.btn{font:inherit;color:inherit;max-width:100%;min-width:0;border:1px solid #92aaae;border-radius:9px;padding:10px;margin:4px 0}
+button,.btn{background:#00675d;color:white;border:none;cursor:pointer;padding:11px 18px;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#134353}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #c77715;outline-offset:3px}
+img,video,iframe{max-width:100%}figure{margin:0}p,li{overflow-wrap:anywhere}
+label{display:block}legend{font-weight:bold}output{display:block;font-size:1.4rem}
+output{color:teal}
+</style>
+</head>
+<body>
+<a href="index.html">← Портфолио</a>
+<h1>Угадай число</h1><p>Выбери диапазон и начни игру. Стрелка вверх означает, что нужно число побольше.</p>
+<select id="level" aria-label="Сложность"><option>Лёгкий 1–10</option><option selected>Средний 1–100</option><option>Сложный 1–1000</option></select>
+<button id="new">Новая игра</button><section><form id="game" novalidate><input aria-label="Число" id="guess" type="number"><button id="check">Проверить</button></form>
+<p id="hint" role="status"></p><p id="counter"></p><p id="history"></p><output id="bar"></output></section>
+<script>
+const $=id=>document.getElementById(id);
+let secret,max,maxAttempts,attempts,isGameOver,history;
+function start(){
+ switch($('level').selectedIndex){
+ case 0:max=10;maxAttempts=4;break;
+ case 1:max=100;maxAttempts=7;break;
+ default:max=1000;maxAttempts=10;
+ }
+ secret=Math.floor(Math.random()*max)+1;
+ console.log('Загадано',secret);
+ attempts=0;history='';isGameOver=false;
+ $('bar').textContent=$('history').textContent=$('guess').value='';
+ $('check').disabled=false;
+ $('hint').style.color='navy';
+ $('hint').textContent='Введи целое число от 1 до '+max;
+ $('counter').textContent='Попытка 0 из '+maxAttempts;
+}
+$('new').onclick=start;
+$('level').onchange=start;
+$('game').onsubmit=e=>{
+ e.preventDefault();
+ if(isGameOver)return;
+ const v=Number($('guess').value);
+ if(!Number.isInteger(v)||v<1||v>max){$('hint').textContent='Нужно целое число от 1 до '+max;return}
+ attempts++;
+ const win=v===secret;
+ history+=v+(win?' ✓ ':v<secret?' ↑ ':' ↓ ');
+ $('history').textContent=history;
+ $('counter').textContent='Попытка '+attempts+' из '+maxAttempts;
+ isGameOver=win||attempts===maxAttempts;
+ $('hint').style.color=win?'green':isGameOver?'crimson':'navy';
+ $('hint').textContent=win?'Угадано! Попыток: '+attempts:isGameOver?'Вы проиграли, было загадано число '+secret:
+ 'Загаданное число '+(v<secret?'больше':'меньше')+(Math.abs(v-secret)<5?'. Очень близко!':'');
+ if(isGameOver){
+   $('check').disabled=true;
+   for(let i=0;i<maxAttempts;i++)$('bar').textContent+=i<attempts?'■':'□';
+ }
+ $('guess').select();
+};
+start();
+</script>
+<div class="by">Практика №9 · Акимов Александр · ТИБД24Р · 3 курс</div>
+</body>
+</html>

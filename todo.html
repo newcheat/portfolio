@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Список дел</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:840px;padding:clamp(15px,4vw,46px);background:#edf3f3;color:#132e38;font:17px/1.55 Arial,sans-serif}
+h1,h2{line-height:1.15;letter-spacing:-.025em}
+h1{font-size:clamp(30px,5vw,46px)}
+a{color:#006c63}
+footer,.by{font:14px/1.6 Arial,sans-serif;padding:20px 0}
+section,fieldset,article{background:white;border:1px solid #ccdcde;border-radius:16px;padding:20px;margin:18px 0}
+input,button,textarea,select,.btn{font:inherit;color:inherit;max-width:100%;min-width:0;border:1px solid #92aaae;border-radius:9px;padding:10px;margin:4px 0}
+button,.btn{background:#00675d;color:white;border:none;cursor:pointer;padding:11px 18px;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#134353}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #c77715;outline-offset:3px}
+img,video,iframe{max-width:100%}figure{margin:0}p,li{overflow-wrap:anywhere}
+label{display:block}legend{font-weight:bold}output{display:block;font-size:1.4rem}
+ul{padding:0}
+li{margin:8px 0;padding:10px;background:white;display:flex;gap:10px;align-items:center;border-left:6px solid;border-radius:8px}
+
+li span,li input[type=text]{flex:1;min-width:0}
+.high{border-color:#b22}
+.medium{border-color:orange}
+.low{border-color:teal}
+.done span{text-decoration:line-through;color:#666}
+.hidden{display:none}
+.active{background:#182942}
+</style>
+</head>
+<body>
+<a href="index.html">← Портфолио</a>
+<h1>Список дел</h1><form id="form"><input id="task" aria-label="Задача" placeholder="Что нужно сделать?">
+<select id="priority" aria-label="Приоритет"><option value="high">Высокий</option><option selected value="medium">Средний</option><option value="low">Низкий</option></select>
+<button>Добавить</button></form><p id="error" role="alert"></p>
+<button data-filter="all">Все</button> <button data-filter="open">Активные</button> <button data-filter="done">Выполненные</button>
+<ul id="list"></ul><p id="counter"></p><small>Двойной щелчок по задаче включает редактирование. Enter сохраняет, Escape отменяет.</small>
+<script>
+const $=id=>document.getElementById(id);
+const list=$('list');
+let filter='all';
+function createCounter(){let id=0;return ()=>++id}
+const nextId=createCounter();
+function createTask(text,priority){
+ const li=document.createElement('li'),box=document.createElement('input'),span=document.createElement('span'),btn=document.createElement('button');
+ li.dataset.id=nextId();li.classList.add(priority);
+ box.type='checkbox';box.setAttribute('aria-label','Выполнено');
+ span.textContent=text;btn.textContent='Удалить';
+ li.append(box,span,btn);return li;
+}
+function updateCounter(){
+ const all=list.children.length,d=list.querySelectorAll('li.done').length;
+ $('counter').textContent='Всего: '+all+' · Выполнено: '+d+' · Осталось: '+(all-d);
+}
+function applyFilter(f){
+ filter=f;
+ for(const li of list.children)li.classList.toggle('hidden',f!=='all'&&li.classList.contains('done')!==(f==='done'));
+ document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));
+ updateCounter();
+}
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>applyFilter(b.dataset.filter));
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const t=$('task').value.trim(),p=$('priority').value;
+ $('error').textContent=t?'':'Введите текст задачи';
+ if(!t)return;
+ const li=createTask(t,p);
+ if(p==='high')list.prepend(li);else list.append(li);
+ $('task').value='';applyFilter(filter);
+};
+list.onclick=({target:t})=>{
+ const li=t.closest('li');if(!li)return;
+ if(t.type==='checkbox')li.classList.toggle('done',t.checked);
+ if(t.matches('button')&&confirm('Удалить задачу?'))li.remove();
+ applyFilter(filter);
+};
+list.ondblclick=({target:s})=>{
+ if(!s.matches('span'))return;
+ const input=document.createElement('input');
+ input.type='text';input.value=s.textContent;s.replaceWith(input);input.select();
+ input.onkeydown=e=>{
+  if(e.key==='Enter'&&input.value.trim())s.textContent=input.value.trim();
+  if(['Enter','Escape'].includes(e.key)){input.replaceWith(s);updateCounter()}
+ };
+ input.onblur=()=>input.replaceWith(s);
+};
+applyFilter(filter);
+</script>
+<div class="by">Практика №11 · Акимов Александр · ТИБД24Р · 3 курс</div>
+</body>
+</html>
